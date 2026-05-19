@@ -1,0 +1,91 @@
+[versions]
+# Phiên bản Android Gradle Plugin
+agp = "8.5.0"
+# Phiên bản Kotlin
+kotlin = "2.0.0"
+# Phiên bản Core KTX
+coreKtx = "1.13.1"
+# Phiên bản JUnit cho unit test
+junit = "4.13.2"
+# Phiên bản JUnit Extension cho Android test
+junitVersion = "1.2.1"
+# Phiên bản Espresso cho UI test
+espressoCore = "3.6.1"
+# Phiên bản Lifecycle và ViewModel
+lifecycle = "2.8.4"
+# Phiên bản Compose BOM (quản lý tất cả version Compose)
+composeBom = "2024.08.00"
+# Phiên bản Navigation Compose
+navigationCompose = "2.7.7"
+# Phiên bản Room Database
+room = "2.6.1"
+# Phiên bản KSP (Kotlin Symbol Processing) cho Room
+ksp = "2.0.0-1.0.24"
+# Phiên bản DataStore Preferences
+datastorePreferences = "1.1.1"
+# Phiên bản Retrofit
+retrofit = "2.11.0"
+# Phiên bản Gson Converter cho Retrofit
+gsonConverter = "2.11.0"
+# Phiên bản Coil load ảnh
+coil = "2.7.0"
+
+[libraries]
+# Thư viện Core KTX
+androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+# Thư viện JUnit unit test
+junit = { group = "junit", name = "junit", version.ref = "junit" }
+# Thư viện JUnit Extension Android
+androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
+# Thư viện Espresso UI test
+androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }
+# Thư viện Lifecycle Runtime KTX
+androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
+# Thư viện ViewModel Compose (tích hợp ViewModel vào Compose)
+androidx-lifecycle-viewmodel-compose = { group = "androidx.lifecycle", name = "lifecycle-viewmodel-compose", version.ref = "lifecycle" }
+# Thư viện Activity Compose
+androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version = "1.9.1" }
+# BOM quản lý phiên bản toàn bộ Compose
+androidx-compose-bom = { group = "androidx.compose", name = "compose-bom", version.ref = "composeBom" }
+# Thư viện Compose UI cốt lõi
+androidx-ui = { group = "androidx.compose.ui", name = "ui" }
+# Thư viện Compose UI Graphics
+androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+# Thư viện Compose UI Tooling Preview
+androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+# Thư viện Material Design 3
+androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
+# Thư viện Material Icons Extended (bộ icon đầy đủ)
+androidx-material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended" }
+# Thư viện Compose UI Tooling (dùng cho debug)
+androidx-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+# Thư viện test manifest Compose
+androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+# Thư viện test JUnit4 Compose
+androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+# Thư viện Navigation Compose
+androidx-navigation-compose = { group = "androidx.navigation", name = "navigation-compose", version.ref = "navigationCompose" }
+# Thư viện Room Runtime
+androidx-room-runtime = { group = "androidx.room", name = "room-runtime", version.ref = "room" }
+# Thư viện Room KTX (hỗ trợ Coroutine)
+androidx-room-ktx = { group = "androidx.room", name = "room-ktx", version.ref = "room" }
+# Compiler Room (dùng KSP để sinh code)
+androidx-room-compiler = { group = "androidx.room", name = "room-compiler", version.ref = "room" }
+# Thư viện DataStore Preferences
+androidx-datastore-preferences = { group = "androidx.datastore", name = "datastore-preferences", version.ref = "datastorePreferences" }
+# Thư viện Retrofit HTTP Client
+retrofit = { group = "com.squareup.retrofit2", name = "retrofit", version.ref = "retrofit" }
+# Thư viện Gson Converter cho Retrofit (parse JSON)
+retrofit-gson-converter = { group = "com.squareup.retrofit2", name = "converter-gson", version.ref = "gsonConverter" }
+# Thư viện Coil load ảnh trong Compose
+coil-compose = { group = "io.coil-kt", name = "coil-compose", version.ref = "coil" }
+
+[plugins]
+# Plugin Android Application
+android-application = { id = "com.android.application", version.ref = "agp" }
+# Plugin Kotlin Android
+kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
+# Plugin Kotlin Compose Compiler
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+# Plugin KSP (Kotlin Symbol Processing)
+ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }

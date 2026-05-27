@@ -7,6 +7,10 @@ kotlin = "2.0.0"
 coreKtx = "1.13.1"
 # Phiên bản JUnit cho unit test
 junit = "4.13.2"
+# Phiên bản MockK
+mockk = "1.13.12"
+# Phiên bản Coroutines Test
+coroutinesTest = "1.8.1"
 # Phiên bản JUnit Extension cho Android test
 junitVersion = "1.2.1"
 # Phiên bản Espresso cho UI test
@@ -35,6 +39,10 @@ coil = "2.7.0"
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
 # Thư viện JUnit unit test
 junit = { group = "junit", name = "junit", version.ref = "junit" }
+# Thư viện MockK
+mockk = { group = "io.mockk", name = "mockk", version.ref = "mockk" }
+# Thư viện Coroutines Test
+kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-test", version.ref = "coroutinesTest" }
 # Thư viện JUnit Extension Android
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 # Thư viện Espresso UI test

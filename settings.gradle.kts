@@ -15,6 +15,9 @@ pluginManagement {
         gradlePluginPortal()
     }
 }
+plugins {
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
 
 // Cấu hình kho dependency cho toàn project
 dependencyResolutionManagement {

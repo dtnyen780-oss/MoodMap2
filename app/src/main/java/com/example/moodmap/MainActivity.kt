@@ -10,7 +10,6 @@ import com.example.moodmap.ui.UngDungMoodMap
 import com.example.moodmap.ui.theme.GiaoDienMoodMap
 import com.example.moodmap.viewmodel.NhatKyViewModel
 import com.example.moodmap.viewmodel.PhienLamViecViewModel
-
 // Entry point duy nhat cua ung dung Android
 class MainActivity : ComponentActivity() {
 

@@ -15,10 +15,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.moodmap.ui.screens.ManHinhDangNhap
+import com.example.moodmap.ui.screens.ManHinhDanhSach
 import com.example.moodmap.ui.screens.ManHinhLich
 import com.example.moodmap.ui.screens.ManHinhSuaNhatKy
 import com.example.moodmap.ui.screens.ManHinhThongKe
-import com.example.moodmap.ui.screens.ManHinhTimKiem
 import com.example.moodmap.ui.screens.ManHinhTrangChu
 import com.example.moodmap.ui.screens.ManHinhVietNhatKy
 import com.example.moodmap.viewmodel.NhatKyViewModel
@@ -32,6 +32,7 @@ object DuongDan {
     const val LICH = "lich"
     const val THONG_KE = "thong_ke"
     const val TIM_KIEM = "tim_kiem"
+    const val DANH_SACH = "danh_sach?maCamXuc={maCamXuc}"
     // Route sua nhat ky: maNhatKy la tham so bat buoc (khong tuy chon)
     const val SUA_NHAT_KY = "sua_nhat_ky/{maNhatKy}"
 }
@@ -125,11 +126,21 @@ fun UngDungMoodMap(
             )
         }
 
-        // Man hinh Tim Kiem rieng biet voi nen hong
-        composable(route = DuongDan.TIM_KIEM) {
-            ManHinhTimKiem(
+        // Man hinh Danh Sach - ho tro loc theo cam xuc
+        composable(
+            route = DuongDan.DANH_SACH,
+            arguments = listOf(
+                navArgument("maCamXuc") {
+                    type = NavType.IntType
+                    defaultValue = -1
+                }
+            )
+        ) { backStackEntry ->
+            val maCamXuc = backStackEntry.arguments?.getInt("maCamXuc")?.takeIf { it != -1 }
+            ManHinhDanhSach(
                 navController = navController,
-                nhatKyViewModel = nhatKyViewModel
+                nhatKyViewModel = nhatKyViewModel,
+                maCamXucMacDinh = maCamXuc
             )
         }
 

@@ -119,13 +119,13 @@ fun ThanhDieuHuong(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Icon Tim Kiem - dieu huong truc tiep sang ManHinhTimKiem
-                IconButton(onClick = { navController.navigate(DuongDan.TIM_KIEM) }) {
+                // Icon Tim Kiem - dieu huong truc tiep sang ManHinhDanhSach
+                IconButton(onClick = { dieuHuong("danh_sach") }) {
                     Icon(
                         imageVector = Icons.Rounded.Search,
                         contentDescription = "Tim kiem",
                         modifier = Modifier.size(26.dp),
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f)
+                        tint = if (duongDanHienTai?.startsWith("danh_sach") == true) mauPrimary else mauInactive
                     )
                 }
                 // Icon Thong Ke - dieu huong sang Man Hinh Thong Ke

@@ -9,15 +9,20 @@ import com.example.moodmap.utils.CAU_NOI_MAC_DINH
 import com.example.moodmap.utils.KHO_CAU_NOI
 import com.example.moodmap.utils.layThangNamHienTai
 import com.example.moodmap.utils.layTimestampBatDauThang
+import com.example.moodmap.utils.layTimestampBatDauNam
+import com.example.moodmap.utils.layTimestampKetThucNam
 import com.example.moodmap.utils.layTimestampKetThucThang
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.util.Calendar
 
 // Data class đại diện cho trạng thái thống kê hiển thị trên màn hình Thống Ke
 data class TrangThaiThongKe(
@@ -27,13 +32,31 @@ data class TrangThaiThongKe(
     val phanBoCamXuc: Map<Int, Int> = emptyMap(),
     // maCamXuc xuat hien nhieu nhat
     val camXucPhoTacNhat: Int? = null,
+    // So ngay co cam xuc Vui (maCamXuc = 1)
+    val soNgayVui: Int = 0,
+    // So ngay co cam xuc Buon (maCamXuc = 2)
+    val soNgayBuon: Int = 0,
     // So ngay co cam xuc tich cuc (maCamXuc = 1, 3)
     val soNgayTichCuc: Int = 0,
     // So ngay co cam xuc tieu cuc (maCamXuc = 2, 4, 5, 6)
-    val soNgayTieuCuc: Int = 0
+    val soNgayTieuCuc: Int = 0,
+    // Chuoi ngay ghi chep lien tiep
+    val chuoiNgayLienTiep: Int = 0,
+    // Xu huong cam xuc (tich cuc hon hay tieu cuc hon)
+    // 1: Tot hon, -1: Te hon, 0: Khong doi
+    val xuHuongCamXuc: Int = 0,
+    // Du lieu de ve bieu do duong (Timestamp, MoodScore)
+    val duLieuXuHuong: List<Pair<Long, Int>> = emptyList(),
+    // Nhan xet thong minh dua tren du lieu
+    val nhanXetThongMinh: String = ""
 )
 
+enum class PhamViThongKe {
+    TUAN, THANG, NAM, TAT_CA
+}
+
 // ViewModel quan ly toan bo StateFlow va logic nghiep vu cho ung dung
+@OptIn(ExperimentalCoroutinesApi::class)
 class NhatKyViewModel(private val repository: NhatKyRepository) : ViewModel() {
 
     // =============================================
@@ -77,28 +100,203 @@ class NhatKyViewModel(private val repository: NhatKyRepository) : ViewModel() {
     // STATE: THONG KE
     // =============================================
 
-    // StateFlow thong ke, tu tinh lai moi khi danh sach maCamXuc thay doi
-    val thongKe: StateFlow<TrangThaiThongKe> = repository.danhSachMaCamXuc
-        .map { danhSach ->
-            // Dem tan suat xuat hien moi maCamXuc bang groupingBy
-            val phanBo = danhSach.groupingBy { it }.eachCount()
-            // Tim maCamXuc xuat hien nhieu nhat
-            val camXucPhoTacNhat = phanBo.maxByOrNull { it.value }?.key
-            // ID cam xuc tich cuc theo thiet ke: Vui (1), Binh thuong (3)
-            val idTichCuc = setOf(1, 3)
-            TrangThaiThongKe(
-                tongSoBaiViet = danhSach.size,
-                phanBoCamXuc = phanBo,
-                camXucPhoTacNhat = camXucPhoTacNhat,
-                soNgayTichCuc = danhSach.count { it in idTichCuc },
-                soNgayTieuCuc = danhSach.count { it !in idTichCuc }
-            )
+    private val _phamViThongKe = MutableStateFlow(PhamViThongKe.TAT_CA)
+    val phamViThongKe: StateFlow<PhamViThongKe> = _phamViThongKe.asStateFlow()
+
+    // Thang/Nam dang xem thong ke (mac dinh la hien tai)
+    private val _thoiGianThongKe = MutableStateFlow(layThangNamHienTai())
+    val thoiGianThongKe: StateFlow<Pair<Int, Int>> = _thoiGianThongKe.asStateFlow()
+
+    fun setPhamViThongKe(phamVi: PhamViThongKe) {
+        _phamViThongKe.value = phamVi
+    }
+
+    fun setThoiGianThongKe(nam: Int, thang: Int) {
+        _thoiGianThongKe.value = Pair(nam, thang)
+    }
+
+    // StateFlow thong ke, tu tinh lai moi khi danh sach nhat ky hoac pham vi thay doi
+    val thongKe: StateFlow<TrangThaiThongKe> = combine(
+        repository.tatCaNhatKy,
+        _phamViThongKe,
+        _thoiGianThongKe
+    ) { danhSach: List<ThucTheNhatKy>, phamVi: PhamViThongKe, thoiGian: Pair<Int, Int> ->
+        val (namXem, thangXem) = thoiGian
+        val bayGio = System.currentTimeMillis()
+        val lich = Calendar.getInstance()
+        
+        val danhSachLoc = when (phamVi) {
+            PhamViThongKe.TUAN -> {
+                lich.timeInMillis = bayGio
+                lich.set(Calendar.DAY_OF_WEEK, lich.firstDayOfWeek)
+                lich.set(Calendar.HOUR_OF_DAY, 0)
+                lich.set(Calendar.MINUTE, 0)
+                lich.set(Calendar.SECOND, 0)
+                lich.set(Calendar.MILLISECOND, 0)
+                val batDauTuan = lich.timeInMillis
+                danhSach.filter { it.thoiGianTao >= batDauTuan }
+            }
+            PhamViThongKe.THANG -> {
+                val batDauThang = layTimestampBatDauThang(namXem, thangXem)
+                val ketThucThang = layTimestampKetThucThang(namXem, thangXem)
+                danhSach.filter { it.thoiGianTao in batDauThang..ketThucThang }
+            }
+            PhamViThongKe.NAM -> {
+                val batDauNam = layTimestampBatDauNam(namXem)
+                val ketThucNam = layTimestampKetThucNam(namXem)
+                danhSach.filter { it.thoiGianTao >= batDauNam && it.thoiGianTao <= ketThucNam }
+            }
+            PhamViThongKe.TAT_CA -> danhSach
         }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = TrangThaiThongKe()
+
+        val maCamXucs = danhSachLoc.map { it.maCamXuc }
+        val phanBo = maCamXucs.groupingBy { it }.eachCount()
+        val camXucPhoTacNhat = phanBo.maxByOrNull { it.value }?.key
+        val idTichCuc = setOf(1, 3)
+
+        // Tinh Streak (luon tinh tren toan bo danh sach de chinh xac)
+        val streak = tinhChuoiNgayLienTiep(danhSach)
+        
+        // Tinh Trend (so sanh tuan nay vs tuan truoc)
+        val trend = tinhXuHuong(danhSach)
+
+        // Mapping maCamXuc sang diem so (5: Cao nhat, 1: Thap nhat)
+        val diemCamXuc = mapOf(1 to 5, 3 to 4, 2 to 2, 4 to 2, 5 to 1, 6 to 1)
+        val duLieuTrend = danhSachLoc
+            .sortedBy { it.thoiGianTao }
+            .map { it.thoiGianTao to (diemCamXuc[it.maCamXuc] ?: 3) }
+
+        val nhanXet = sinhNhanXetThongMinh(
+            tongSo = danhSachLoc.size,
+            phanBo = phanBo,
+            streak = streak,
+            trend = trend
         )
+
+        TrangThaiThongKe(
+            tongSoBaiViet = danhSachLoc.size,
+            phanBoCamXuc = phanBo,
+            camXucPhoTacNhat = camXucPhoTacNhat,
+            soNgayVui = phanBo[1] ?: 0,
+            soNgayBuon = phanBo[2] ?: 0,
+            soNgayTichCuc = maCamXucs.count { it in idTichCuc },
+            soNgayTieuCuc = maCamXucs.count { it !in idTichCuc },
+            chuoiNgayLienTiep = streak,
+            xuHuongCamXuc = trend,
+            duLieuXuHuong = duLieuTrend,
+            nhanXetThongMinh = nhanXet
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = TrangThaiThongKe()
+    )
+
+    private fun tinhChuoiNgayLienTiep(danhSach: List<ThucTheNhatKy>): Int {
+        if (danhSach.isEmpty()) return 0
+        
+        val cacNgay = danhSach.map { 
+            val cal = Calendar.getInstance()
+            cal.timeInMillis = it.thoiGianTao
+            cal.set(Calendar.HOUR_OF_DAY, 0)
+            cal.set(Calendar.MINUTE, 0)
+            cal.set(Calendar.SECOND, 0)
+            cal.set(Calendar.MILLISECOND, 0)
+            cal.timeInMillis
+        }.distinct().sortedDescending()
+
+        var streak = 0
+        val homNay = Calendar.getInstance()
+        homNay.set(Calendar.HOUR_OF_DAY, 0)
+        homNay.set(Calendar.MINUTE, 0)
+        homNay.set(Calendar.SECOND, 0)
+        homNay.set(Calendar.MILLISECOND, 0)
+        
+        var ngayKiemTra = homNay.timeInMillis
+        
+        // Neu trong danh sach khong co hom nay, kiem tra tu hom qua
+        if (cacNgay.isEmpty() || cacNgay[0] < ngayKiemTra) {
+            ngayKiemTra -= 24 * 60 * 60 * 1000L
+        }
+
+        for (ngay in cacNgay) {
+            if (ngay == ngayKiemTra) {
+                streak++
+                ngayKiemTra -= 24 * 60 * 60 * 1000L
+            } else if (ngay < ngayKiemTra) {
+                break
+            }
+        }
+        return streak
+    }
+
+    private fun tinhXuHuong(danhSach: List<ThucTheNhatKy>): Int {
+        val lich = Calendar.getInstance()
+        val bayGio = System.currentTimeMillis()
+        
+        // Tuan nay
+        lich.timeInMillis = bayGio
+        lich.set(Calendar.DAY_OF_WEEK, lich.firstDayOfWeek)
+        lich.set(Calendar.HOUR_OF_DAY, 0)
+        lich.set(Calendar.MINUTE, 0)
+        lich.set(Calendar.SECOND, 0)
+        lich.set(Calendar.MILLISECOND, 0)
+        val batDauTuanNay = lich.timeInMillis
+        
+        // Tuan truoc
+        val batDauTuanTruoc = batDauTuanNay - 7 * 24 * 60 * 60 * 1000L
+        
+        val idTichCuc = setOf(1, 3)
+        
+        val nhatKyTuanNay = danhSach.filter { it.thoiGianTao in batDauTuanNay..bayGio }
+        val nhatKyTuanTruoc = danhSach.filter { it.thoiGianTao in batDauTuanTruoc until batDauTuanNay }
+        
+        if (nhatKyTuanNay.isEmpty() || nhatKyTuanTruoc.isEmpty()) return 0
+        
+        val tileTichCucTuanNay = nhatKyTuanNay.count { it.maCamXuc in idTichCuc }.toFloat() / nhatKyTuanNay.size
+        val tileTichCucTuanTruoc = nhatKyTuanTruoc.count { it.maCamXuc in idTichCuc }.toFloat() / nhatKyTuanTruoc.size
+        
+        return when {
+            tileTichCucTuanNay > tileTichCucTuanTruoc -> 1
+            tileTichCucTuanNay < tileTichCucTuanTruoc -> -1
+            else -> 0
+        }
+    }
+
+    private fun sinhNhanXetThongMinh(
+        tongSo: Int,
+        phanBo: Map<Int, Int>,
+        streak: Int,
+        trend: Int
+    ): String {
+        if (tongSo == 0) return "Hãy bắt đầu ghi lại cảm xúc đầu tiên của bạn nhé! \uD83D\uDCDD"
+
+        val sb = StringBuilder()
+        
+        // Nhan xet ve streak
+        if (streak >= 7) {
+            sb.append("Tuyệt vời! Bạn đã duy trì thói quen ghi chép suốt $streak ngày qua. ")
+        } else if (streak >= 3) {
+            sb.append("Bạn đang làm rất tốt với chuỗi $streak ngày ghi chép. ")
+        }
+
+        // Nhan xet ve xu huong
+        when (trend) {
+            1 -> sb.append("Tâm trạng của bạn đang có xu hướng tích cực hơn so với tuần trước. Hãy tiếp tục duy trì năng lượng này nhé! ✨")
+            -1 -> sb.append("Dạo này tâm trạng có vẻ hơi đi xuống. Đừng quá khắt khe với bản thân, hãy dành thời gian nghỉ ngơi nhiều hơn. \uD83E\uDDE1")
+            else -> {
+                if (phanBo[1] ?: 0 > tongSo / 2) {
+                    sb.append("Thật vui khi thấy phần lớn thời gian bạn đều cảm thấy hạnh phúc! \uD83D\uDE0A")
+                } else if (phanBo[6] ?: 0 > 2) {
+                    sb.append("Bạn có vẻ hơi mệt mỏi trong vài ngày qua. Hãy chú ý ngủ đủ giấc và uống đủ nước nhé. \uD83D\uDCA4")
+                } else {
+                    sb.append("Mọi thứ vẫn đang diễn ra khá ổn định. Chúc bạn một ngày bình yên! \u2615")
+                }
+            }
+        }
+
+        return sb.toString()
+    }
 
     // =============================================
     // STATE: CAU NOI TRUYEN DONG LUC

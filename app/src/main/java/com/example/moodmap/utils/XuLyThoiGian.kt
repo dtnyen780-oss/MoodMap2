@@ -53,3 +53,19 @@ fun layThangNamHienTai(): Pair<Int, Int> {
     val lich = Calendar.getInstance()
     return Pair(lich.get(Calendar.YEAR), lich.get(Calendar.MONTH))
 }
+
+// Tính Timestamp bắt đầu (00:00:00.000) của ngày đầu tiên trong năm
+fun layTimestampBatDauNam(nam: Int): Long {
+    val lich = Calendar.getInstance()
+    lich.set(nam, Calendar.JANUARY, 1, 0, 0, 0)
+    lich.set(Calendar.MILLISECOND, 0)
+    return lich.timeInMillis
+}
+
+// Tính Timestamp kết thúc (23:59:59.999) của ngày cuối cùng trong năm
+fun layTimestampKetThucNam(nam: Int): Long {
+    val lich = Calendar.getInstance()
+    lich.set(nam, Calendar.DECEMBER, 31, 23, 59, 59)
+    lich.set(Calendar.MILLISECOND, 999)
+    return lich.timeInMillis
+}
